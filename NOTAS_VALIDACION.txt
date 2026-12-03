@@ -1,0 +1,17 @@
+Pendiente de validar con el negocio:
+- Nombre comercial, propietario y precios reales.
+- Roles finales y autorización de cobros/devoluciones.
+- Recetas completas y unidades/cantidades por platillo.
+- Existencias iniciales, mínimos, proveedores, costos y condiciones.
+- Reglas de reembolsos, cancelaciones, entregas y conservación de datos.
+- Frecuencia real de errores (30 % informado sin método de cálculo).
+- Requisitos legales de privacidad, respaldo y continuidad operativa.
+
+Situación confirmada para el diseño:
+- Menú diario según demanda con sopa, plato fuerte (dos guisados), agua y postre.
+- Pedidos presencial/llamada/WhatsApp, dos pizarrones, dos cocineras/estufas.
+- Objetivo de aumentar ventas; referencias de 100/200 pedidos por día.
+- iPhone principal con internet, PC alternativa, hasta tres usuarios a la vez.
+- Pagos reportados en efectivo, transferencia y tarjeta.
+
+La funcionalidad cloud no implica WhatsApp API ni cobros automáticos.

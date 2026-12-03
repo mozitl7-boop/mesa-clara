@@ -1,0 +1,15 @@
+MESA CLARA · GUÍA PARA EMPLEADOS (iPhone y PC)
+
+1. Abre el enlace HTTPS de Mesa Clara que te entregue el encargado.
+2. Introduce tu correo de trabajador y tu contraseña.
+3. En «Pedidos», pulsa «Nuevo pedido» y elige Salón, Teléfono o WhatsApp.
+4. Agrega platillos, cantidad y observaciones. Comprueba el total y registra.
+5. En «Cocina», marca Preparando (Estufa 1 o 2), Listo y Entregado según corresponda.
+6. Los pagos SOLO se marcan después de verificar efectivo, transferencia o terminal.
+7. Si el platillo se agota, avisa a quien actualiza el menú. No inventes precios.
+8. Para salir, toca el botón de cerrar sesión.
+
+No hace falta encender una PC ni ejecutar software de servidor.
+Si falla internet o aparece error de sincronización, llama al encargado y utiliza
+el procedimiento de pedidos temporal acordado; no des por registrado un pedido
+hasta recibir la confirmación de Mesa Clara.

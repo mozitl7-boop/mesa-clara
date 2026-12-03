@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es-MX"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#152c2a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="Gestión de pedidos, menú diario, cocina, inventario, proveedores y compras para un restaurante.">
+<title>Mesa Clara · Restaurante</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon.svg">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/style.css">
+<script src="/config.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<script src="/app.js" defer></script>
+</head><body>
+<div id="authPage" class="auth-screen">
+  <div class="auth-card">
+    <div class="app-mark">✳</div><div class="eyebrow">CONTROL DE RESTAURANTE</div>
+    <h1>Mesa Clara<span class="dot">.</span></h1><p class="muted">Pedidos organizados, cocina coordinada e inventario bajo control.</p>
+    <div id="setupIntro" class="notice" hidden><b>Primer acceso.</b> El administrador se crea desde Supabase Authentication; aquí solo se ingresa con su cuenta autorizada.</div>
+    <form id="authForm" class="form-stack">
+      <label id="labelDisplay" hidden>Nombre para mostrar<input name="display_name" autocomplete="name" placeholder="Encargado del restaurante"></label>
+      <label>Correo del empleado<input name="username" autocomplete="username" type="email" required placeholder="empleado@ejemplo.com"></label>
+      <label>Contraseña<input name="password" type="password" autocomplete="current-password" minlength="8" required placeholder="Mínimo 8 caracteres"></label>
+      <button class="btn btn-primary btn-full" id="authSubmit">Entrar</button>
+    </form>
+    <p class="small muted">Abre la dirección HTTPS del sistema desde Safari o cualquier navegador. No es necesario encender una computadora.</p>
+  </div>
+</div>
+<div id="shell" class="shell" hidden>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-icon">✳</span><div><strong>Mesa Clara</strong><small>Gestión operativa</small></div></div>
+    <nav id="nav" class="side-nav" aria-label="Navegación">
+      <button class="nav-link active" data-page="panel">◫ <span>Resumen</span></button>
+      <button class="nav-link" data-page="pedidos">▤ <span>Pedidos</span></button>
+      <button class="nav-link" data-page="cocina">♨ <span>Cocina</span></button>
+      <button class="nav-link" data-page="menu">◉ <span>Menú</span></button>
+      <button class="nav-link admin-tab" data-page="inventario">▥ <span>Inventario</span></button>
+      <button class="nav-link admin-tab" data-page="proveedores">♧ <span>Proveedores</span></button>
+      <button class="nav-link admin-tab" data-page="compras">▣ <span>Compras</span></button>
+      <button class="nav-link" data-page="reportes">▦ <span>Reportes</span></button>
+      <button class="nav-link" data-page="ajustes">⚙ <span>Ajustes</span></button>
+    </nav>
+    <div class="sidebar-bottom"><span class="status-led"></span> Nube protegida · internet necesario</div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div><div class="eyebrow" id="dateLine">OPERACIÓN DIARIA</div><h1 id="restaurantTitle">Restaurante</h1></div>
+      <div class="top-actions"><span id="demoFlag" class="demo-badge" hidden>DATOS DEMO</span><span id="userLabel" class="user-label"></span><button class="btn-icon" data-action="reload" title="Actualizar datos">↻</button><button class="btn-icon" data-action="logout" title="Cerrar sesión">⏻</button></div>
+    </header>
+    <div id="banner" class="banner" hidden></div>
+    <section class="page active" id="page-panel">
+      <div class="page-heading"><div><h2>Vista general</h2><p>Lo que pasa en el restaurante, en un vistazo.</p></div><button class="btn btn-primary can-ops" data-action="new-order">＋ Nuevo pedido</button></div>
+      <div class="stat-grid" id="statGrid"></div>
+      <div class="two-cols"><article class="card"><div class="card-head"><h3>Cola de preparación</h3><button class="btn btn-text" data-page="cocina">Ver cocina →</button></div><div id="queueMini"></div></article>
+      <article class="card"><div class="card-head"><h3>Atención e inventario</h3></div><div id="insights"></div></article></div>
+      <div class="card"><div class="card-head"><h3>Pedidos recientes</h3><button class="btn btn-text" data-page="pedidos">Ver todos →</button></div><div id="recentOrders"></div></div>
+    </section>
+    <section class="page" id="page-pedidos">
+      <div class="page-heading"><div><h2>Pedidos</h2><p>Un solo historial para salón, llamadas y WhatsApp.</p></div><button class="btn btn-primary can-ops" data-action="new-order">＋ Nuevo pedido</button></div>
+      <div class="filterbar"><input id="orderSearch" placeholder="Buscar código, cliente o platillo…" aria-label="Buscar pedidos"><select id="orderStatusFilter"><option value="">Todos los estados</option><option>pendiente</option><option>preparando</option><option>listo</option><option>entregado</option><option>cancelado</option></select><select id="orderChannelFilter"><option value="">Todos los canales</option><option value="salon">Salón</option><option value="telefono">Teléfono</option><option value="whatsapp">WhatsApp</option></select></div>
+      <div id="ordersList" class="card-list"></div>
+    </section>
+    <section class="page" id="page-cocina">
+      <div class="page-heading"><div><h2>Tablero de cocina</h2><p>Dos estaciones. La prioridad visual se basa en el orden de llegada.</p></div><button class="btn btn-outline" data-action="reload">↻ Actualizar</button></div>
+      <div class="kitchen-grid"><div><div class="lane-head">01 <strong>Por preparar</strong><span id="pendingCount"></span></div><div id="kPending" class="kitchen-list"></div></div><div><div class="lane-head">02 <strong>En preparación</strong><span id="preparingCount"></span></div><div id="kCooking" class="kitchen-list"></div></div><div><div class="lane-head">03 <strong>Listos para entregar</strong><span id="readyCount"></span></div><div id="kReady" class="kitchen-list"></div></div></div>
+    </section>
+    <section class="page" id="page-menu">
+      <div class="page-heading"><div><h2>Menú y precios</h2><p>Comida corrida del día y platillos a la carta.</p></div><button class="btn btn-outline can-menu" data-action="add-product">＋ Agregar producto</button></div>
+      <div class="two-cols unequal"><article class="card"><div class="card-head"><h3>Comida corrida · <span id="menuDay"></span></h3><span class="pill" id="dailyState">Sin publicar</span></div>
+      <form id="dailyForm" class="form-stack"><label>Precio de la comida corrida (MXN)<input name="price" type="number" min="0" step="0.01" placeholder="Confirmar precio" required></label>
+      <div class="form-grid"><label>Sopa del día<input name="soup" maxlength="120" placeholder="Especificar al iniciar el día"></label><label>Agua del día<input name="drink" maxlength="120" placeholder="Agua disponible"></label></div><label>Postre del día<input name="dessert" maxlength="120" placeholder="Postre disponible"></label>
+      <div class="form-grid"><label>Guisado A<select name="option_a" required></select></label><label>Guisado B<select name="option_b" required></select></label></div>
+      <div class="form-grid check-grid"><label class="check"><input type="checkbox" name="available_a" checked> Opción A disponible</label><label class="check"><input type="checkbox" name="available_b" checked> Opción B disponible</label></div>
+      <label class="check"><input type="checkbox" name="published"> Publicar menú de hoy para registrar pedidos</label>
+      <button class="btn btn-primary btn-full can-menu">Guardar menú diario</button></form>
+      <p class="small muted">El menú se define cada día según la demanda. La difusión por foto en WhatsApp permanece manual; no está automatizada.</p></article>
+      <article class="card"><div class="card-head"><h3>Catálogo</h3><small>Precios configurables</small></div><div id="productsList"></div></article></div>
+    </section>
+    <section class="page" id="page-inventario">
+      <div class="page-heading"><div><h2>Inventario</h2><p>Funcionalidad nueva, pendiente de validar con el encargado.</p></div><button class="btn btn-primary" data-action="add-ingredient">＋ Ingrediente</button></div>
+      <div class="notice">El negocio aún no confirma cantidades ni recetas. El sistema inicia con <b>descuento automático desactivado</b>. Las existencias se actualizan mediante entradas, salidas, mermas y recepción de compras.</div>
+      <div class="two-cols unequal"><article class="card"><div class="card-head"><h3>Existencias</h3><span id="inventoryLowCount" class="pill"></span></div><div id="inventoryList"></div></article><article class="card"><div class="card-head"><h3>Registrar movimiento</h3></div><form id="movementForm" class="form-stack">
+      <label>Ingrediente<select name="ingredient_id" required></select></label><label>Tipo de movimiento<select name="type"><option value="entrada">Entrada manual</option><option value="salida">Salida / uso</option><option value="merma">Merma</option><option value="ajuste">Ajustar a existencia final</option></select></label><label>Cantidad (unidad del ingrediente)<input name="qty" type="number" step="0.001" min="0" required placeholder="Ejemplo: 2.500"></label><label>Motivo / responsable<input name="note" required maxlength="200" placeholder="Inventario inicial, merma, corrección…"></label><button class="btn btn-primary">Guardar movimiento</button></form></article></div>
+      <article class="card"><div class="card-head"><h3>Últimos movimientos</h3><button class="btn btn-text" data-action="load-movements">Actualizar</button></div><div id="movementList"></div></article>
+    </section>
+    <section class="page" id="page-proveedores">
+      <div class="page-heading"><div><h2>Proveedores</h2><p>Directorio para abastecimiento, contactos y condiciones.</p></div><button class="btn btn-primary" data-action="add-supplier">＋ Proveedor</button></div><div class="notice">Los proveedores y sus condiciones requieren confirmación. No se realizan pedidos externos automáticos.</div><div id="supplierList" class="card-list"></div>
+    </section>
+    <section class="page" id="page-compras">
+      <div class="page-heading"><div><h2>Órdenes de compra</h2><p>Preparar, enviar y recibir mercancía con registro de inventario.</p></div><button class="btn btn-primary" data-action="new-purchase">＋ Crear compra</button></div>
+      <div class="notice">Una compra recibida aumenta las existencias una sola vez. Marcar como “enviada” documenta el envío, pero no envía un mensaje al proveedor.</div><div id="purchaseList" class="card-list"></div>
+    </section>
+    <section class="page" id="page-reportes">
+      <div class="page-heading"><div><h2>Reportes</h2><p>Indicadores para medir resultados, no estimaciones de ventas.</p></div><div class="flex-actions"><button class="btn btn-outline admin-only" data-action="csv">Exportar pedidos CSV</button><button class="btn btn-outline" data-action="report">Actualizar</button></div></div>
+      <form id="reportForm" class="filterbar"><label>Desde<input name="from" type="date" required></label><label>Hasta<input name="to" type="date" required></label><button class="btn btn-primary">Consultar</button></form><div id="reportStats" class="stat-grid"></div><div class="two-cols"><article class="card"><div class="card-head"><h3>Canales de entrada</h3></div><div id="channelReport"></div></article><article class="card"><div class="card-head"><h3>Platillos más solicitados</h3></div><div id="topProducts"></div></article></div><div class="card"><div class="card-head"><h3>Evolución del periodo</h3></div><div id="dailyReport"></div></div>
+    </section>
+    <section class="page" id="page-ajustes">
+      <div class="page-heading"><div><h2>Configuración</h2><p>Nombre comercial, usuarios y política de inventario.</p></div></div>
+      <div class="two-cols"><article class="card admin-only"><div class="card-head"><h3>Restaurante</h3></div><form id="settingsForm" class="form-stack"><label>Nombre del establecimiento<input name="restaurant_name" maxlength="100" required></label><label class="check"><input name="inventory_auto" type="checkbox"> Descontar ingredientes automáticamente al iniciar preparación</label><div class="notice small">Actívalo solo después de validar recetas para todos los platillos. No descuenta automáticamente la comida corrida porque sus componentes cambian por día.</div><button class="btn btn-primary">Guardar ajustes</button></form></article>
+      <article class="card"><div class="card-head"><h3>Cuenta</h3></div><form id="passwordForm" class="form-stack"><label>Contraseña actual<input type="password" name="old_password" required></label><label>Nueva contraseña (mínimo 8 caracteres)<input type="password" name="new_password" minlength="8" required></label><button class="btn btn-outline">Cambiar contraseña</button></form></article></div>
+      <div class="two-cols admin-only"><article class="card"><div class="card-head"><h3>Personal y roles</h3><button class="btn btn-text" data-action="load-users">Actualizar</button></div><div id="usersList"></div><div class="notice small">Por seguridad, da de alta a cada empleado desde <b>Supabase → Authentication → Users</b> (correo y contraseña). Su rol inicial es “Consulta”; puedes cambiarlo desde esta pantalla.</div></article>
+      <article class="card"><div class="card-head"><h3>Respaldo y privacidad</h3></div><p class="muted">Descarga una copia JSON de la información de Supabase. Contiene pedidos, pagos y posibles contactos: guárdala cifrada, no la compartas por WhatsApp. Para bases grandes, usa respaldos desde Supabase.</p><button class="btn btn-primary" data-action="backup">Exportar respaldo JSON</button><ul class="small muted"><li>No se almacenan números de tarjeta ni contraseñas en texto plano.</li><li>El acceso web utiliza HTTPS; Supabase almacena la información, y sus límites gratuitos deben supervisarse.</li><li>No se integra ni cobra automáticamente a través de WhatsApp o terminal bancaria.</li></ul></article></div>
+    </section>
+  </main>
+  <nav class="mobile-nav" aria-label="Navegación móvil"><button data-page="panel" class="active">▦<small>Inicio</small></button><button data-page="pedidos">▤<small>Pedidos</small></button><button data-page="cocina">♨<small>Cocina</small></button><button data-page="menu">◉<small>Menú</small></button><button data-action="more">☷<small>Más</small></button></nav>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<dialog id="modal"><div class="modal-head"><div><div class="eyebrow" id="modalEyebrow"></div><h2 id="modalTitle"></h2></div><button class="btn-icon" data-action="close-modal" aria-label="Cerrar">✕</button></div><div id="modalBody"></div></dialog>
+<dialog id="moreDialog"><div class="modal-head"><h2>Otras secciones</h2><button class="btn-icon" data-action="close-more">✕</button></div><div class="more-grid" id="moreGrid"></div></dialog>
+</body></html>
