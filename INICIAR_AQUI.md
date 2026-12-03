@@ -27,6 +27,7 @@ Ninguna clave administrativa se envía a los navegadores. `site/config.js` solo 
    2. `supabase/02_funciones.sql` (cálculos de pedidos, detalle y descuento opcional por receta).
    3. `supabase/03_api.sql` (API `api_restaurante` y operaciones en español, transacciones atómicas).
 4. Si cualquiera devuelve un error, **no continúes**: guarda la captura y revisa la instrucción antes de repetirla.
+   Si el proyecto ya existe y solo actualizas la respuesta de reportes, vuelve a ejecutar completo `supabase/03_api.sql`; no es necesario recrear tablas.
 5. En **Authentication → Providers → Email**, desactiva la posibilidad de **registro público de usuarios**. Solo personal dado de alta por un administrador.
 6. En **Authentication → Users**, crea al primer empleado con un **correo electrónico real** y una contraseña segura; confirma el correo según la opción de Supabase.
 7. En SQL Editor, promueve **únicamente tu usuario** a administrador (cambia el correo):
@@ -96,7 +97,7 @@ Ninguna clave administrativa se envía a los navegadores. `site/config.js` solo 
 - **Inventario:** ingredientes y unidades, mínimo, entradas/salidas/mermas/ajustes, advertencias por stock bajo, registro de movimientos.
 - **Proveedores/compras:** directorio, orden borrador → enviada → recibida, cierre de recepción **atómico e idempotente** (no duplica existencias al recibir dos veces).
 - **Recetas:** editor de recetas por platillo a la carta. Solo con cantidades validadas permite activar descuento automático; si falta alguna receta o existencias, no descuenta parcialmente. **La comida corrida siempre queda en modo manual** hasta validar receta integral del día.
-- **Reportes:** pedidos, importes, cobros, cuentas pendientes, canales y artículos por periodo (hasta 365 días); CSV descargable, respaldo JSON para administración.
+- **Reportes:** pedidos, importes, cobros, cuentas pendientes, canales y artículos por periodo (hasta 365 días); compara pedidos no cancelados con el costo registrado de compras recibidas. Este costo no representa todos los gastos ni confirma pagos al proveedor. CSV descargable, respaldo JSON para administración.
 - **Seguridad:** cuentas individuales, cuatro roles, RLS, operaciones atómicas, acceso HTTPS, autenticación Supabase; público sin lectura de datos.
 
 ## 6. Automatizaciones y límites reales

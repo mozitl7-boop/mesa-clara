@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#195e52"/><path d="M32 9v46M9 32h46M16 16l32 32M48 16 16 48" stroke="#f6dfb1" stroke-width="6" stroke-linecap="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Mesa Clara</title>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="#263b32"/>
+  <circle cx="64" cy="64" r="37" fill="#fffaf0"/>
+  <circle cx="64" cy="64" r="30" fill="none" stroke="#d8b27e" stroke-width="3"/>
+  <circle cx="64" cy="64" r="4" fill="#66836b"/>
+</svg>

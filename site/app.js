@@ -10,7 +10,7 @@ const time=d=>d?new Date(d).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2
 const dayfmt=d=>d?new Date(d+'T12:00:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'short'}):'—';
 const pretty={pendiente:'Pendiente',preparando:'Preparando',listo:'Listo',entregado:'Entregado',cancelado:'Cancelado',salon:'Salón',telefono:'Teléfono',whatsapp:'WhatsApp',mesa:'Mesa',recoger:'Para recoger',domicilio:'Domicilio'};
 let state={user:null,csrf:'',settings:{},today:'',products:[],daily:null,orders:[],inventory:[],suppliers:[]};
-let page='panel',draft=[],editOrderId=null,purchaseDraft=[],recipeDraft=[],recipeProductId=null,modalContext=null,loadInProgress=false,reportData=null;
+let page='panel',draft=[],editOrderId=null,purchaseDraft=[],recipeDraft=[],recipeProductId=null,modalContext=null,loadInProgress=false,reportData=null,inventoryFilter='all',productPreviewId=null;
 let toastTimer=null;
 function notify(message,error=false){const t=$('#toast');t.textContent=message;t.classList.toggle('error',error);t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3800)}
 function loading(button,on){if(!button)return;button.disabled=!!on;button.dataset.loading=on?'1':''}
@@ -152,7 +152,7 @@ function showPage(name){
  if(name==='compras')loadPurchases();if(name==='inventario')loadMovements();if(name==='reportes')loadReport();if(name==='ajustes'&&admin())loadUsers();
 }
 function renderAll(){
- $('#restaurantTitle').textContent=state.settings.restaurant_name||'Restaurante';
+ $('#restaurantTitle').textContent=state.settings.restaurant_name||'Restaurante Los Girasoles';
  $('#dateLine').textContent=dayfmt(state.today).toUpperCase()+' · CONTROL OPERATIVO';
  $('#demoFlag').hidden=state.settings.demo!=='1';
  $('#banner').hidden=state.settings.demo!=='1';
@@ -161,7 +161,7 @@ function renderAll(){
 }
 const info=(message)=>`<div class="empty">${esc(message)}</div>`;
 const pill=s=>`<span class="pill ${esc(s)}">${esc(pretty[s]||s)}</span>`;
-const orderLine=o=>`<div class="order-card"><div class="order-main"><div class="order-head"><strong>${esc(o.code)}</strong>${pill(o.status)}</div><div class="order-description">${esc(o.summary||'Sin detalle')}</div><div class="order-meta"><span>${time(o.created_at)}</span><span>${esc(pretty[o.channel])}</span><span>${esc(pretty[o.delivery])}</span>${o.customer?`<span>${esc(o.customer)}</span>`:''}</div></div><div class="order-side"><div class="order-price">${money(o.total_cents)}</div><button class="btn btn-outline btn-small" data-action="details" data-id="${o.id}">Ver detalle</button></div></div>`;
+const orderLine=o=>`<div class="order-card" data-order-status="${esc(o.status)}"><div class="order-main"><div class="order-head"><strong>${esc(o.code)}</strong>${pill(o.status)}</div><div class="order-description">${esc(o.summary||'Sin detalle')}</div><div class="order-meta"><span>${time(o.created_at)}</span><span>${esc(pretty[o.channel])}</span><span>${esc(pretty[o.delivery])}</span>${o.customer?`<span>${esc(o.customer)}</span>`:''}</div></div><div class="order-side"><div class="order-price">${money(o.total_cents)}</div><button class="btn btn-outline btn-small" data-action="details" data-id="${o.id}">Ver detalle</button></div></div>`;
 function stat(label,value,foot=''){return `<div class="stat"><div class="stat-label">${esc(label)}</div><div class="stat-value">${esc(value)}</div><div class="stat-foot">${esc(foot)}</div></div>`}
 function renderDashboard(){
  const today=state.orders.filter(o=>o.created_at.startsWith(state.today));
@@ -181,19 +181,48 @@ function renderOrders(){
  const results=state.orders.filter(o=>(!term||[o.code,o.customer,o.summary].some(x=>(x||'').toLowerCase().includes(term)))&&(!status||o.status===status)&&(!channel||o.channel===channel));
  $('#ordersList').innerHTML=results.length?results.map(orderLine).join(''):info('No hay pedidos con esos filtros.');
 }
+function elapsedSinceOrder(createdAt){
+ const timestamp=new Date(createdAt).getTime();if(!Number.isFinite(timestamp))return 'hora por confirmar';
+ const elapsed=Math.max(0,Date.now()-timestamp);
+ const minutes=Math.floor(elapsed/60000);
+ if(minutes<1)return 'Pedido recién entró';
+ if(minutes<60)return `Pedido hace ${minutes} min`;
+ const hours=Math.floor(minutes/60);
+ if(hours<24)return `Pedido hace ${hours} h ${minutes%60} min`;
+ const days=Math.floor(hours/24);
+ return `Pedido hace ${days} d ${hours%24} h`;
+}
 function kitchenCard(o,kind){
  let actions='';if(kitchen()){
  if(kind==='pendiente')actions=`<div class="flex-actions"><button class="btn btn-primary btn-small" data-action="start" data-id="${o.id}" data-station="1">Estufa 1</button><button class="btn btn-outline btn-small" data-action="start" data-id="${o.id}" data-station="2">Estufa 2</button></div>`;
  if(kind==='preparando')actions=`<button class="btn btn-primary btn-small" data-action="next-status" data-id="${o.id}" data-status="listo">Marcar listo ✓</button>`;
  if(kind==='listo')actions=`<button class="btn btn-primary btn-small" data-action="next-status" data-id="${o.id}" data-status="entregado">Marcar entregado ✓</button>`;
  }
- return `<div class="k-card"><div class="order-head"><strong>${esc(o.code)}</strong><span class="tiny">${time(o.created_at)}</span></div><div class="menu-lines">${esc(o.summary||'')}</div><div class="details">${esc(pretty[o.delivery])} · ${esc(pretty[o.channel])}${o.station?' · Estufa '+o.station:''}${o.customer?' · '+esc(o.customer):''}</div>${o.line_notes?`<div class="accent-note"><b>Indicaciones por platillo:</b> ${esc(o.line_notes)}</div>`:''}${o.note?`<div class="accent-note">${esc(o.note)}</div>`:''}${o.inventory_warning&&kind!=='pendiente'?`<div class="small muted">Inventario: ${esc(o.inventory_warning)}</div>`:''}${actions}<button class="btn btn-text btn-small" data-action="details" data-id="${o.id}">Ver indicaciones →</button></div>`
+ return `<div class="k-card" data-order-status="${esc(kind)}"><div class="k-card-top"><strong>${esc(o.code)}</strong><span class="k-elapsed" data-created-at="${esc(o.created_at)}">${elapsedSinceOrder(o.created_at)}</span></div><div class="menu-lines">${esc(o.summary||'Sin detalle de platillos')}</div><div class="k-context"><span>${esc(pretty[o.delivery]||'Entrega por confirmar')}</span><span>${esc(pretty[o.channel]||'Origen por confirmar')}</span>${o.station?`<strong>Estufa ${o.station}</strong>`:''}${o.customer?`<span>${esc(o.customer)}</span>`:''}</div>${o.line_notes?`<div class="accent-note"><b>Indicaciones por platillo:</b> ${esc(o.line_notes)}</div>`:''}${o.note?`<div class="accent-note">${esc(o.note)}</div>`:''}${o.inventory_warning&&kind!=='pendiente'?`<div class="small muted">Inventario: ${esc(o.inventory_warning)}</div>`:''}${actions}<button class="btn btn-text btn-small" data-action="details" data-id="${o.id}">Ver indicaciones →</button></div>`
 }
 function renderKitchen(){
- for(const [status,target,count] of [['pendiente','kPending','pendingCount'],['preparando','kCooking','preparingCount'],['listo','kReady','readyCount']]){
-  const o=state.orders.filter(x=>x.status===status).sort((a,b)=>a.id-b.id);
-  $('#'+count).textContent=o.length;$('#'+target).innerHTML=o.length?o.map(x=>kitchenCard(x,status)).join(''):info('Sin pedidos');
+ const lanes=[
+  {status:'pendiente',target:'kPending',count:'pendingCount',items:state.orders.filter(x=>x.status==='pendiente')},
+  {status:'preparando',target:'kStation1',count:'station1Count',items:state.orders.filter(x=>x.status==='preparando'&&Number(x.station)===1)},
+  {status:'preparando',target:'kStation2',count:'station2Count',items:state.orders.filter(x=>x.status==='preparando'&&Number(x.station)===2)},
+  {status:'listo',target:'kReady',count:'readyCount',items:state.orders.filter(x=>x.status==='listo')}
+ ];
+ for(const {status,target,count,items} of lanes){
+  const o=items.sort((a,b)=>a.id-b.id);
+  $('#'+count).textContent=o.length+' '+(o.length===1?'pedido':'pedidos');$('#'+target).innerHTML=o.length?o.map(x=>kitchenCard(x,status)).join(''):info(status==='listo'?'Nada esperando para salir.':'Sin pedidos por ahora.');
  }
+}
+function renderDailyPreview(){
+ const f=$('#dailyForm');if(!f)return;
+ const pick=name=>f.elements[name].selectedOptions[0]?.textContent||'Por definir';
+ const price=Number(f.elements.price.value),priceLabel=Number.isFinite(price)&&price>0?money(pesos(price)):'Precio por confirmar';
+ const details=[['Sopa',f.elements.soup.value],['Guisado A',pick('option_a'),f.elements.available_a.checked],['Guisado B',pick('option_b'),f.elements.available_b.checked],['Agua',f.elements.drink.value],['Postre',f.elements.dessert.value]]
+  .filter(([,value])=>value&&value!=='Seleccionar guisado')
+  .map(([label,value,available])=>`<div class="preview-line"><span>${esc(label)}</span><strong>${esc(value)}${available===false?'<em class="preview-unavailable">No disponible</em>':''}</strong></div>`).join('');
+ const availability=[['A',f.elements.available_a.checked],['B',f.elements.available_b.checked]];
+ const dirty=!!f.dataset.menuDirty,published=!!state.daily?.published;
+ const previewState=dirty?(f.elements.published.checked?'Cambios sin guardar':'Borrador sin guardar'):(published?'Publicado':'Borrador');
+ $('#dailyPreview').innerHTML=`<div class="preview-top"><span class="preview-day">${esc(dayfmt(state.today))}</span><span class="pill ${published&&!dirty?'listo':'pendiente'}">${esc(previewState)}</span></div><div class="preview-price">${esc(priceLabel)}</div><div class="preview-lines">${details||'<p class="preview-empty">Al capturar el menú, sus platillos aparecerán aquí.</p>'}</div><div class="preview-bottom"><span>${availability.filter(([,active])=>active).length} guisados disponibles</span><span>Comida corrida</span></div>`;
 }
 function renderMenu(){
  $('#menuDay').textContent=dayfmt(state.today);$('#dailyState').textContent=state.daily?.published?'Publicado':'Sin publicar';$('#dailyState').className='pill '+(state.daily?.published?'listo':'pendiente');
@@ -207,12 +236,60 @@ function renderMenu(){
  f.elements.available_a.checked=!!(d?.available_a??true);
  f.elements.available_b.checked=!!(d?.available_b??true);
  f.elements.published.checked=!!d?.published;
- $('#productsList').innerHTML=state.products.length?state.products.map(p=>`<div class="list-row"><div><strong>${esc(p.name)}</strong><small>${esc(p.category)} · ${p.active?(p.availability?'Disponible':'Agotado'):'Desactivado'}${p.notes?' · '+esc(p.notes):''}</small></div><div class="col-actions"><span class="amount">${p.price_cents?money(p.price_cents):(p.category==='guisado'?'Incluido en menú':'Sin precio')}</span>${admin()&&p.category!=='guisado'?`<button class="btn btn-outline btn-small" data-action="recipe" data-id="${p.id}">Receta</button>`:''}${canMenu()?`<button class="btn btn-outline btn-small" data-action="edit-product" data-id="${p.id}">Editar</button>`:''}</div></div>`).join(''):info('Agrega productos a la carta y dos guisados para comenzar.');
+ delete f.dataset.menuDirty;
+ renderDailyPreview();
+ if(!state.products.some(p=>p.id===productPreviewId))productPreviewId=state.products.find(p=>p.active)?.id||state.products[0]?.id||null;
+ $('#productsList').innerHTML=state.products.length?state.products.map(p=>`<div class="list-row menu-product-row"><div><button class="product-select ${p.id===productPreviewId?'active':''}" type="button" data-action="preview-product" data-id="${p.id}" aria-pressed="${p.id===productPreviewId}"><strong>${esc(p.name)}</strong></button><small>${esc(p.category)} · ${p.active?(p.availability?'Disponible':'Agotado'):'Desactivado'}${p.notes?' · '+esc(p.notes):''}</small></div><div class="col-actions"><span class="amount">${p.price_cents?money(p.price_cents):(p.category==='guisado'?'Incluido en menú':'Sin precio')}</span>${admin()&&p.category!=='guisado'?`<button class="btn btn-outline btn-small" data-action="recipe" data-id="${p.id}">Receta</button>`:''}${canMenu()?`<button class="btn btn-outline btn-small" data-action="edit-product" data-id="${p.id}">Editar</button>`:''}</div></div>`).join(''):info('Agrega productos a la carta y dos guisados para comenzar.');
+ renderProductPreview();
+}
+function renderProductPreview(){
+ const p=state.products.find(item=>item.id===productPreviewId);
+ const edit=$('#productPreviewEdit');
+ edit.hidden=!p||!canMenu();
+ if(!p){
+  $('#productPreviewCategory').textContent='CATÁLOGO';
+  $('#productPreviewName').textContent='Elige un platillo del catálogo';
+  $('#productPreviewNotes').textContent='Cuando agregues un producto, aquí podrás revisar su ficha.';
+  $('#productPreviewPrice').textContent='—';
+  $('#productPreviewAvailability').textContent='Sin selección';
+  $('#productPreviewAvailability').className='pill';
+  return;
+ }
+ $('#productPreviewCategory').textContent=String(p.category||'Producto').toLocaleUpperCase('es-MX');
+ $('#productPreviewName').textContent=p.name;
+ $('#productPreviewNotes').textContent=p.notes||'Sin descripción; agrega detalles desde Editar platillo.';
+ $('#productPreviewPrice').textContent=p.price_cents?money(p.price_cents):(p.category==='guisado'?'Incluido en menú':'Precio por confirmar');
+ const available=!!p.active&&!!p.availability;
+ $('#productPreviewAvailability').textContent=available?'Disponible':'No disponible';
+ $('#productPreviewAvailability').className='pill '+(available?'listo':'low');
+ edit.dataset.id=p.id;
+ $$('#productsList [data-action="preview-product"]').forEach(button=>{
+  const active=Number(button.dataset.id)===p.id;
+  button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
+ });
+}
+function filterInventory(items,search,filter){
+ const term=String(search||'').trim().toLocaleLowerCase('es-MX');
+ return items.filter(item=>{
+  if(!item.active)return false;
+  const low=item.stock_milli<=item.min_milli;
+  const matchesSearch=!term||`${item.name||''} ${item.unit||''}`.toLocaleLowerCase('es-MX').includes(term);
+  return matchesSearch&&(filter==='low'?low:filter==='ok'?!low:true);
+ });
 }
 function renderInventory(){
- const items=state.inventory.filter(i=>i.active);const lows=items.filter(i=>i.stock_milli<=i.min_milli);
- $('#inventoryLowCount').textContent=lows.length+' en mínimo';
- $('#inventoryList').innerHTML=items.length?items.map(x=>`<div class="list-row"><div><strong>${esc(x.name)}</strong><small>Mínimo ${qfmt(x.min_milli)} ${esc(x.unit)}</small></div><div class="col-actions"><strong>${qfmt(x.stock_milli)} ${esc(x.unit)}</strong>${x.stock_milli<=x.min_milli?'<span class="pill low">Reponer</span>':''}<button class="btn btn-outline btn-small" data-action="edit-ingredient" data-id="${x.id}">Editar</button></div></div>`).join(''):info('Todavía no se han dado de alta ingredientes.');
+ const items=state.inventory.filter(i=>i.active),lows=items.filter(i=>i.stock_milli<=i.min_milli);
+ $('#inventoryLowCount').textContent=lows.length+' bajo mínimo';
+ $('#inventoryAllCount').textContent=items.length;
+ $('#inventoryFilterLowCount').textContent=lows.length;
+ $('#inventoryOkCount').textContent=items.length-lows.length;
+ const visible=filterInventory(state.inventory,$('#inventorySearch').value,inventoryFilter);
+ $('#inventoryList').innerHTML=visible.length?visible.map(x=>{
+  const low=x.stock_milli<=x.min_milli,watch=!low&&x.min_milli>0&&x.stock_milli<=x.min_milli*1.5;
+  const ratio=x.min_milli>0?Math.max(0,Math.min(100,x.stock_milli/x.min_milli*100)):(x.stock_milli>0?100:0);
+  const level=low?'low':watch?'watch':'good';
+  return `<div class="inventory-item ${level}"><div class="inventory-main"><div class="inventory-name-row"><strong>${esc(x.name)}</strong><span class="inventory-state ${level}">${low?'Bajo mínimo':watch?'Por vigilar':'En orden'}</span></div><div class="inventory-amount">${qfmt(x.stock_milli)} <small>${esc(x.unit)}</small></div><div class="bar-wrap inventory-bar" role="meter" aria-label="Existencia de ${esc(x.name)} respecto al mínimo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(ratio)}"><div class="bar-fill ${level}" style="width:${ratio}%"></div></div><div class="inventory-meta">Mínimo ${qfmt(x.min_milli)} ${esc(x.unit)}</div></div><div class="inventory-actions">${low?`<button class="btn btn-primary btn-small" data-action="quick-movement" data-type="entrada" data-id="${x.id}">＋ Reponer</button>`:`<button class="btn btn-outline btn-small" data-action="quick-movement" data-type="merma" data-id="${x.id}">Registrar merma</button>`}<button class="btn btn-text btn-small" data-action="edit-ingredient" data-id="${x.id}">Editar</button></div></div>`
+ }).join(''):info(items.length?'No hay insumos que coincidan con ese filtro.':'Todavía no se han dado de alta ingredientes.');
  $('#movementForm').elements.ingredient_id.innerHTML=items.map(x=>`<option value="${x.id}">${esc(x.name)} · ${esc(x.unit)}</option>`).join('');
 }
 function renderSuppliers(){
@@ -347,7 +424,9 @@ function renderReport(){const r=reportData;if(!r)return;
  const keys=[['salon','Salón'],['telefono','Teléfono'],['whatsapp','WhatsApp']];
  $('#channelReport').innerHTML=keys.map(([id,n])=>`<div class="list-row"><div><strong>${n}</strong><div class="bar-wrap"><div class="bar-fill" style="width:${r.orders?100*r.channels[id]/r.orders:0}%"></div></div></div><b>${r.channels[id]}</b></div>`).join('')+`<p class="footer-note">${r.cancelled} cancelados · ${r.delivered} entregados · Reembolsos pendientes: ${money(r.refund_pending_cents)}</p>`;
  $('#topProducts').innerHTML=r.top_products.length?r.top_products.map(x=>`<div class="list-row"><div><strong>${esc(x.label)}</strong></div><b>${x.qty} unidades</b></div>`).join(''):info('Sin ventas registradas en el periodo');
- $('#dailyReport').innerHTML=Object.keys(r.daily).length?Object.entries(r.daily).map(([d,x])=>`<div class="list-row"><div><strong>${esc(d)}</strong><small>${x.orders} pedidos</small></div><b>${money(x.amount_cents)}</b></div>`).join(''):info('Sin datos en ese periodo');
+ const days=Object.entries(r.daily),peak=Math.max(1,...days.flatMap(([,x])=>[Number(x.amount_cents)||0,Number(x.expenses_cents)||0]));
+ const chartWidth=Math.max(620,days.length*78);
+ $('#dailyReport').innerHTML=days.length?`<div class="finance-chart-scroll"><div class="finance-chart" role="list" style="min-width:${chartWidth}px">${days.map(([d,x])=>{const sales=Number(x.amount_cents)||0,expenses=Number(x.expenses_cents)||0,salesHeight=Math.round(sales/peak*100),expenseHeight=Math.round(expenses/peak*100);return `<div class="finance-day" role="listitem"><div class="finance-bars"><div class="finance-bar sales" style="height:${salesHeight}%" title="Venta capturada: ${money(sales)}" role="meter" aria-label="Venta capturada ${money(sales)}" aria-valuemin="0" aria-valuemax="${peak}" aria-valuenow="${sales}"></div><div class="finance-bar expenses" style="height:${expenseHeight}%" title="Mercancía recibida: ${money(expenses)}" role="meter" aria-label="Mercancía recibida ${money(expenses)}" aria-valuemin="0" aria-valuemax="${peak}" aria-valuenow="${expenses}"></div></div><span class="finance-date">${esc(d)}</span><div class="finance-values"><span>V ${money(sales)}</span><span>M ${money(expenses)}</span></div></div>`}).join('')}</div></div>`:info('Todavía no hay movimientos en estas fechas.');
 }
 async function loadUsers(){if(!admin())return;
  try{const r=await api('/users');$('#usersList').innerHTML=r.users.map(u=>`<div class="list-row"><div><b>${esc(u.display_name)}</b><small>${esc(u.username)}</small></div><div class="flex-actions"><select data-role-id="${esc(u.id)}" ${u.id===state.user.id?'disabled':''}><option value="consulta" ${u.role==='consulta'?'selected':''}>Consulta</option><option value="operacion" ${u.role==='operacion'?'selected':''}>Operación</option><option value="cocina" ${u.role==='cocina'?'selected':''}>Cocina</option><option value="admin" ${u.role==='admin'?'selected':''}>Admin</option></select><button class="btn btn-outline btn-small" data-action="save-role" data-uid="${esc(u.id)}" ${u.id===state.user.id?'disabled':''}>Guardar</button></div></div>`).join('')}
@@ -418,6 +497,7 @@ async function click(ev){
   if(act==='add-line')return addDraft();
   if(act==='remove-line'){draft.splice(Number(b.dataset.index),1);return renderDraft()}
   if(act==='details')return details(id);
+  if(act==='preview-product'){productPreviewId=id;return renderProductPreview()}
   if(act==='start'){return setStatus(id,'preparando',Number(b.dataset.station))}
   if(act==='next-status')return setStatus(id,b.dataset.status);
   if(act==='cancel-order')return setStatus(id,'cancelado');
@@ -430,6 +510,16 @@ async function click(ev){
   if(act==='remove-recipe-line'){recipeDraft.splice(Number(b.dataset.index),1);return renderRecipeDraft()}
   if(act==='add-ingredient')return ingredientModal(null);
   if(act==='edit-ingredient')return ingredientModal(state.inventory.find(x=>x.id===id));
+  if(act==='quick-movement'){
+   const item=state.inventory.find(x=>x.id===id&&x.active);if(!item)throw Error('Ingrediente no disponible');
+   const form=$('#movementForm'),type=b.dataset.type;
+   if(!['entrada','merma'].includes(type))throw Error('Tipo de movimiento no válido');
+   form.elements.ingredient_id.value=String(item.id);form.elements.type.value=type;
+   form.elements.qty.value='';form.elements.note.value=type==='entrada'?'Reposición de inventario':'Merma registrada';
+   form.scrollIntoView({behavior:'smooth',block:'center'});
+   setTimeout(()=>form.elements.qty.focus({preventScroll:true}),180);
+   notify(type==='entrada'?'Listo para reponer '+item.name:'Listo para registrar la merma de '+item.name);return;
+  }
   if(act==='add-supplier')return supplierModal(null);
   if(act==='edit-supplier')return supplierModal(state.suppliers.find(x=>x.id===id));
   if(act==='load-movements')return loadMovements();
@@ -455,7 +545,19 @@ async function click(ev){
 document.addEventListener('submit',submit);
 document.addEventListener('click',click);
 $('#orderSearch').addEventListener('input',renderOrders);$('#orderStatusFilter').addEventListener('change',renderOrders);$('#orderChannelFilter').addEventListener('change',renderOrders);
+$('#inventorySearch').addEventListener('input',renderInventory);
+$('#dailyForm').addEventListener('input',()=>{ $('#dailyForm').dataset.menuDirty='1';renderDailyPreview(); });
+$('#dailyForm').addEventListener('change',()=>{ $('#dailyForm').dataset.menuDirty='1';renderDailyPreview(); });
+$('#inventoryFilters').addEventListener('click',ev=>{
+ const button=ev.target.closest('[data-inventory-filter]');if(!button)return;
+ inventoryFilter=button.dataset.inventoryFilter;
+ $$('#inventoryFilters [data-inventory-filter]').forEach(item=>{
+  const active=item===button;item.classList.toggle('active',active);item.setAttribute('aria-pressed',String(active));
+ });
+ renderInventory();
+});
 window.addEventListener('online',()=>notify('Conexión recuperada'));window.addEventListener('offline',()=>notify('Sin conexión: no es posible guardar pedidos',true));
 setInterval(()=>{if(state.user&&!$('#modal').open&&!$('#moreDialog').open&&!['menu','ajustes','inventario','compras','proveedores'].includes(page))load().catch(()=>notify('Sin conexión con el servidor',true))},45000);
+setInterval(()=>$$('.k-elapsed[data-created-at]').forEach(el=>{el.textContent=elapsedSinceOrder(el.dataset.createdAt)}),60000);
 if('serviceWorker' in navigator && (window.isSecureContext || location.hostname==='localhost'))navigator.serviceWorker.register('/service-worker.js').catch(()=>{});
 init();

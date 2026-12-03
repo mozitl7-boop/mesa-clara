@@ -332,12 +332,28 @@ begin
   select coalesce(jsonb_object_agg(channel,n),'{}'::jsonb) into channel_list
     from (select channel,count(*)::int as n from public.pedidos
     where (created_at at time zone 'America/Mexico_City')::date between start_day and end_day group by channel) x;
-  select coalesce(jsonb_object_agg(day,datum),'{}'::jsonb) into daily_list
-   from (select (created_at at time zone 'America/Mexico_City')::date::text as day,
-    jsonb_build_object('orders',count(*)::int,
-       'amount_cents',coalesce(sum(total_cents) filter(where status<>'cancelado'),0)::bigint) as datum
-    from public.pedidos where (created_at at time zone 'America/Mexico_City')::date between start_day and end_day
-    group by 1) x;
+  select coalesce(jsonb_object_agg(calendar.day::date::text,jsonb_build_object(
+      'orders',coalesce(o.order_count,0),
+      'amount_cents',coalesce(o.sales_cents,0),
+      'expenses_cents',coalesce(p.expenses_cents,0))),'{}'::jsonb) into daily_list
+   from generate_series(start_day::timestamp,end_day::timestamp,interval '1 day') as calendar(day)
+   left join (
+    select (created_at at time zone 'America/Mexico_City')::date as day,
+      count(*)::int as order_count,
+      coalesce(sum(total_cents) filter(where status<>'cancelado'),0)::bigint as sales_cents
+    from public.pedidos
+    where (created_at at time zone 'America/Mexico_City')::date between start_day and end_day
+    group by 1
+   ) o on o.day=calendar.day::date
+   left join (
+    select (purchase_order.received_at at time zone 'America/Mexico_City')::date as day,
+      coalesce(sum(round(line.qty_milli*line.unit_price_cents::numeric/1000)),0)::bigint as expenses_cents
+    from public.compras purchase_order
+    join public.detalle_compras line on line.purchase_id=purchase_order.id
+    where purchase_order.status='recibido'
+      and (purchase_order.received_at at time zone 'America/Mexico_City')::date between start_day and end_day
+    group by 1
+   ) p on p.day=calendar.day::date;
   select coalesce(jsonb_agg(to_jsonb(x) order by x.qty desc),'[]'::jsonb) into tops from
     (select l.label,sum(l.qty)::bigint as qty from public.detalle_pedidos l
        join public.pedidos o on o.id=l.order_id

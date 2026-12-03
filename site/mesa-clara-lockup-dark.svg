@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 112" role="img" aria-labelledby="title desc">
+  <title id="title">Mesa Clara</title>
+  <desc id="desc">Plato claro sobre un mantel, junto al nombre Mesa Clara.</desc>
+  <rect x="8" y="8" width="96" height="96" rx="24" fill="#263b32"/>
+  <circle cx="56" cy="56" r="30" fill="#fffaf0"/>
+  <circle cx="56" cy="56" r="24" fill="none" stroke="#d8b27e" stroke-width="1.8"/>
+  <circle cx="56" cy="56" r="2.7" fill="#66836b"/>
+  <text x="126" y="68" fill="#fffaf0" font-family="Georgia, 'Times New Roman', serif" font-size="39" font-weight="700" letter-spacing="-1.7">Mesa Clara</text>
+</svg>

@@ -1,19 +1,19 @@
 <!doctype html>
 <html lang="es-MX"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#152c2a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#263b32"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="description" content="Gestión de pedidos, menú diario, cocina, inventario, proveedores y compras para un restaurante.">
 <title>Mesa Clara · Restaurante</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon.svg">
-<link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/style.css">
+<link rel="icon" href="/favicon.svg?v=5" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon.svg?v=5">
+<link rel="manifest" href="/manifest.webmanifest?v=5"><link rel="stylesheet" href="/style.css">
 <script src="/config.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script src="/app.js" defer></script>
 </head><body>
 <div id="authPage" class="auth-screen">
   <div class="auth-card">
-    <div class="app-mark">✳</div><div class="eyebrow">CONTROL DE RESTAURANTE</div>
-    <h1>Mesa Clara<span class="dot">.</span></h1><p class="muted">Pedidos organizados, cocina coordinada e inventario bajo control.</p>
+    <img class="auth-logo" src="/mesa-clara-lockup.svg" alt="Mesa Clara">
+    <p class="muted">El equipo, la cocina y el servicio en la misma mesa.</p>
     <div id="setupIntro" class="notice" hidden><b>Primer acceso.</b> El administrador se crea desde Supabase Authentication; aquí solo se ingresa con su cuenta autorizada.</div>
     <form id="authForm" class="form-stack">
       <label id="labelDisplay" hidden>Nombre para mostrar<input name="display_name" autocomplete="name" placeholder="Encargado del restaurante"></label>
@@ -26,7 +26,7 @@
 </div>
 <div id="shell" class="shell" hidden>
   <aside class="sidebar">
-    <div class="brand"><span class="brand-icon">✳</span><div><strong>Mesa Clara</strong><small>Gestión operativa</small></div></div>
+    <div class="brand"><img class="brand-logo" src="/mesa-clara-lockup-dark.svg" alt="Mesa Clara"></div>
     <nav id="nav" class="side-nav" aria-label="Navegación">
       <button class="nav-link active" data-page="panel">◫ <span>Resumen</span></button>
       <button class="nav-link" data-page="pedidos">▤ <span>Pedidos</span></button>
@@ -59,8 +59,13 @@
       <div id="ordersList" class="card-list"></div>
     </section>
     <section class="page" id="page-cocina">
-      <div class="page-heading"><div><h2>Tablero de cocina</h2><p>Dos estaciones. La prioridad visual se basa en el orden de llegada.</p></div><button class="btn btn-outline" data-action="reload">↻ Actualizar</button></div>
-      <div class="kitchen-grid"><div><div class="lane-head">01 <strong>Por preparar</strong><span id="pendingCount"></span></div><div id="kPending" class="kitchen-list"></div></div><div><div class="lane-head">02 <strong>En preparación</strong><span id="preparingCount"></span></div><div id="kCooking" class="kitchen-list"></div></div><div><div class="lane-head">03 <strong>Listos para entregar</strong><span id="readyCount"></span></div><div id="kReady" class="kitchen-list"></div></div></div>
+      <div class="page-heading"><div><h2>Estaciones de cocina</h2><p>Comandas por estufa, ordenadas por hora de llegada.</p></div><button class="btn btn-outline" data-action="reload">↻ Actualizar</button></div>
+      <div class="kitchen-grid">
+        <div class="kitchen-lane"><div class="lane-head"><span class="lane-number">01</span><strong>Por preparar</strong><span id="pendingCount"></span></div><div id="kPending" class="kitchen-list"></div></div>
+        <div class="kitchen-lane"><div class="lane-head"><span class="lane-number">02</span><strong>Estufa 1</strong><span id="station1Count"></span></div><div id="kStation1" class="kitchen-list"></div></div>
+        <div class="kitchen-lane"><div class="lane-head"><span class="lane-number">03</span><strong>Estufa 2</strong><span id="station2Count"></span></div><div id="kStation2" class="kitchen-list"></div></div>
+        <div class="kitchen-lane"><div class="lane-head"><span class="lane-number">04</span><strong>Listos para salir</strong><span id="readyCount"></span></div><div id="kReady" class="kitchen-list"></div></div>
+      </div>
     </section>
     <section class="page" id="page-menu">
       <div class="page-heading"><div><h2>Menú y precios</h2><p>Comida corrida del día y platillos a la carta.</p></div><button class="btn btn-outline can-menu" data-action="add-product">＋ Agregar producto</button></div>
@@ -73,10 +78,23 @@
       <button class="btn btn-primary btn-full can-menu">Guardar menú diario</button></form>
       <p class="small muted">El menú se define cada día según la demanda. La difusión por foto en WhatsApp permanece manual; no está automatizada.</p></article>
       <article class="card"><div class="card-head"><h3>Catálogo</h3><small>Precios configurables</small></div><div id="productsList"></div></article></div>
+      <article class="daily-preview-card"><div class="daily-preview-copy"><span class="eyebrow">ASÍ LO VERÁ EL EQUIPO</span><h3>Menú de hoy</h3><p>Vista previa en vivo; todavía no publica cambios.</p></div><div id="dailyPreview" class="daily-preview"></div></article>
+      <article class="menu-item-preview" aria-live="polite">
+        <div class="menu-preview-art" aria-hidden="true"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="67" fill="#fffaf0" stroke="#d8b27e" stroke-width="3"/><circle cx="80" cy="80" r="54" fill="none" stroke="#e8ddc8" stroke-width="2"/><path d="M47 86c8-20 19-28 31-20 8-20 27-16 35 2 7 18-4 38-27 44-21 5-44-5-39-26Z" fill="#78946d"/><path d="M57 83c10-11 20-12 30-7M71 103c7-15 17-22 31-23" fill="none" stroke="#fffaf0" stroke-linecap="round" stroke-width="3"/><circle cx="58" cy="96" r="5" fill="#bc7051"/><circle cx="96" cy="69" r="5" fill="#d9b36f"/></svg><span>Ilustración · sin fotografía</span></div>
+        <div class="menu-preview-content"><span class="eyebrow">VISTA PREVIA DEL PRODUCTO</span><span id="productPreviewCategory" class="tag">CATÁLOGO</span><h3 id="productPreviewName">Elige un platillo del catálogo</h3><p id="productPreviewNotes" class="muted">Selecciona un producto para consultar su descripción, precio y disponibilidad.</p><div class="menu-preview-footer"><strong id="productPreviewPrice">—</strong><span id="productPreviewAvailability" class="pill">Sin selección</span><button id="productPreviewEdit" class="btn btn-outline btn-small" data-action="edit-product" hidden>Editar platillo</button></div></div>
+      </article>
     </section>
     <section class="page" id="page-inventario">
-      <div class="page-heading"><div><h2>Inventario</h2><p>Funcionalidad nueva, pendiente de validar con el encargado.</p></div><button class="btn btn-primary" data-action="add-ingredient">＋ Ingrediente</button></div>
-      <div class="notice">El negocio aún no confirma cantidades ni recetas. El sistema inicia con <b>descuento automático desactivado</b>. Las existencias se actualizan mediante entradas, salidas, mermas y recepción de compras.</div>
+      <div class="page-heading"><div><h2>Inventario</h2><p>Qué está por agotarse y qué necesita movimiento.</p></div><button class="btn btn-primary" data-action="add-ingredient">＋ Ingrediente</button></div>
+      <div class="notice">Confirma existencias y mínimos con el encargado antes de operar. El descuento automático sigue desactivado; registra entradas, salidas y mermas aquí.</div>
+      <div class="inventory-toolbar">
+        <label class="inventory-search">Buscar insumo<input id="inventorySearch" type="search" placeholder="Ej. jitomate, kg…" aria-label="Buscar ingrediente por nombre o unidad"></label>
+        <div id="inventoryFilters" class="segmented" role="group" aria-label="Filtrar ingredientes">
+          <button type="button" class="active" data-inventory-filter="all" aria-pressed="true">Todos <span id="inventoryAllCount">0</span></button>
+          <button type="button" data-inventory-filter="low" aria-pressed="false">Bajo mínimo <span id="inventoryFilterLowCount">0</span></button>
+          <button type="button" data-inventory-filter="ok" aria-pressed="false">En orden <span id="inventoryOkCount">0</span></button>
+        </div>
+      </div>
       <div class="two-cols unequal"><article class="card"><div class="card-head"><h3>Existencias</h3><span id="inventoryLowCount" class="pill"></span></div><div id="inventoryList"></div></article><article class="card"><div class="card-head"><h3>Registrar movimiento</h3></div><form id="movementForm" class="form-stack">
       <label>Ingrediente<select name="ingredient_id" required></select></label><label>Tipo de movimiento<select name="type"><option value="entrada">Entrada manual</option><option value="salida">Salida / uso</option><option value="merma">Merma</option><option value="ajuste">Ajustar a existencia final</option></select></label><label>Cantidad (unidad del ingrediente)<input name="qty" type="number" step="0.001" min="0" required placeholder="Ejemplo: 2.500"></label><label>Motivo / responsable<input name="note" required maxlength="200" placeholder="Inventario inicial, merma, corrección…"></label><button class="btn btn-primary">Guardar movimiento</button></form></article></div>
       <article class="card"><div class="card-head"><h3>Últimos movimientos</h3><button class="btn btn-text" data-action="load-movements">Actualizar</button></div><div id="movementList"></div></article>
@@ -89,8 +107,8 @@
       <div class="notice">Una compra recibida aumenta las existencias una sola vez. Marcar como “enviada” documenta el envío, pero no envía un mensaje al proveedor.</div><div id="purchaseList" class="card-list"></div>
     </section>
     <section class="page" id="page-reportes">
-      <div class="page-heading"><div><h2>Reportes</h2><p>Indicadores para medir resultados, no estimaciones de ventas.</p></div><div class="flex-actions"><button class="btn btn-outline admin-only" data-action="csv">Exportar pedidos CSV</button><button class="btn btn-outline" data-action="report">Actualizar</button></div></div>
-      <form id="reportForm" class="filterbar"><label>Desde<input name="from" type="date" required></label><label>Hasta<input name="to" type="date" required></label><button class="btn btn-primary">Consultar</button></form><div id="reportStats" class="stat-grid"></div><div class="two-cols"><article class="card"><div class="card-head"><h3>Canales de entrada</h3></div><div id="channelReport"></div></article><article class="card"><div class="card-head"><h3>Platillos más solicitados</h3></div><div id="topProducts"></div></article></div><div class="card"><div class="card-head"><h3>Evolución del periodo</h3></div><div id="dailyReport"></div></div>
+      <div class="page-heading"><div><h2>Reportes</h2><p>Pedidos capturados y costo de mercancía recibida.</p></div><div class="flex-actions"><button class="btn btn-outline admin-only" data-action="csv">Exportar pedidos CSV</button><button class="btn btn-outline" data-action="report">Actualizar</button></div></div>
+      <form id="reportForm" class="filterbar"><label>Desde<input name="from" type="date" required></label><label>Hasta<input name="to" type="date" required></label><button class="btn btn-primary">Consultar</button></form><div id="reportStats" class="stat-grid"></div><div class="two-cols"><article class="card"><div class="card-head"><h3>Canales de entrada</h3></div><div id="channelReport"></div></article><article class="card"><div class="card-head"><h3>Platillos más solicitados</h3></div><div id="topProducts"></div></article></div><div class="card"><div class="card-head"><div><h3>Ventas vs. mercancía recibida</h3><p class="small">Las ventas reflejan pedidos, no cobros. Las compras reflejan costo recibido, no todos los gastos.</p></div></div><div class="report-legend"><span><i class="legend-sales"></i>Pedidos no cancelados</span><span><i class="legend-expenses"></i>Compras recibidas</span></div><div id="dailyReport"></div></div>
     </section>
     <section class="page" id="page-ajustes">
       <div class="page-heading"><div><h2>Configuración</h2><p>Nombre comercial, usuarios y política de inventario.</p></div></div>
