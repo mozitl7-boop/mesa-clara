@@ -168,12 +168,20 @@ function renderAll(){
 const info=(message)=>`<div class="empty">${esc(message)}</div>`;
 const pill=s=>`<span class="pill ${esc(s)}">${esc(pretty[s]||s)}</span>`;
 const orderLine=o=>`<div class="order-card" data-order-status="${esc(o.status)}"><div class="order-main"><div class="order-head"><strong>${esc(o.code)}</strong>${pill(o.status)}</div><div class="order-description">${esc(o.summary||'Sin detalle')}</div><div class="order-meta"><span>${orderDateTime.format(new Date(o.created_at))}</span><span>${esc(pretty[o.channel])}</span><span>${esc(pretty[o.delivery])}</span>${o.customer?`<span>${esc(o.customer)}</span>`:''}</div></div><div class="order-side"><div class="order-price">${money(o.total_cents)}</div><button class="btn btn-outline btn-small" data-action="details" data-id="${o.id}">Ver detalle</button></div></div>`;
-function stat(label,value,foot=''){return `<div class="stat"><div class="stat-label">${esc(label)}</div><div class="stat-value">${esc(value)}</div><div class="stat-foot">${esc(foot)}</div></div>`}
+function stat(label,value,foot='',appearance){
+ const variant=appearance?` stat--${esc(appearance.tone)}`:'';
+ const icon=appearance?`<span class="stat-icon" aria-hidden="true">${esc(appearance.icon)}</span>`:'';
+ return `<div class="stat${variant}">${icon}<div class="stat-label">${esc(label)}</div><div class="stat-value">${esc(value)}</div><div class="stat-foot">${esc(foot)}</div></div>`;
+}
 function renderDashboard(){
  const today=state.orders.filter(o=>o.created_at.startsWith(state.today));
  const live=today.filter(o=>['pendiente','preparando','listo'].includes(o.status));
  const due=today.filter(o=>o.status!=='cancelado').reduce((s,o)=>s+Math.max(0,o.total_cents-o.net_paid_cents),0);
- $('#statGrid').innerHTML=stat('Pedidos de hoy',today.length,'Registrados en el sistema')+stat('En proceso',live.length,'Pendientes, cocinando y listos')+stat('Entregados',today.filter(o=>o.status==='entregado').length,'Pedidos terminados')+stat('Pendiente de cobro',money(due),'No incluye pedidos cancelados');
+ $('#statGrid').innerHTML=
+  stat('Pedidos de hoy',today.length,'Registrados en el sistema',{tone:'orders',icon:'▤'})+
+  stat('En proceso',live.length,'Pendientes, cocinando y listos',{tone:'progress',icon:'♨'})+
+  stat('Entregados',today.filter(o=>o.status==='entregado').length,'Pedidos terminados',{tone:'delivered',icon:'✓'})+
+  stat('Pendiente de cobro',money(due),'No incluye pedidos cancelados',{tone:'balance',icon:'$'});
  $('#queueMini').innerHTML=live.length?live.slice(0,7).map(o=>`<div class="list-row"><div><strong>${esc(o.code)}</strong><small>${esc(o.summary||'')} · ${time(o.created_at)}</small></div>${pill(o.status)}</div>`).join(''):info('No hay pedidos en proceso.');
  const lows=state.inventory.filter(i=>i.active&&i.stock_milli<=i.min_milli);
  const note=[`<div class="list-row"><div><strong>${state.daily?.published?'Menú del día publicado':'Menú del día sin publicar'}</strong><small>Dos guisados y componentes diarios</small></div>${pill(state.daily?.published?'listo':'pendiente')}</div>`,

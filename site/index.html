@@ -47,11 +47,25 @@
     </header>
     <div id="banner" class="banner" hidden></div>
     <section class="page active" id="page-panel">
-      <div class="page-heading"><div><h2>Vista general</h2><p>Lo que pasa en el restaurante, en un vistazo.</p></div><button class="btn btn-primary can-ops" data-action="new-order">＋ Nuevo pedido</button></div>
+      <div class="page-heading overview-heading">
+        <div><h2>Vista general</h2><p>Pedidos, cocina e inventario de hoy.</p></div>
+        <button class="btn btn-primary can-ops" data-action="new-order">＋ Nuevo pedido</button>
+      </div>
       <div class="stat-grid" id="statGrid"></div>
-      <div class="two-cols"><article class="card"><div class="card-head"><h3>Cola de preparación</h3><button class="btn btn-text" data-page="cocina">Ver cocina →</button></div><div id="queueMini"></div></article>
-      <article class="card"><div class="card-head"><h3>Atención e inventario</h3></div><div id="insights"></div></article></div>
-      <div class="card"><div class="card-head"><h3>Pedidos recientes</h3><button class="btn btn-text" data-page="pedidos">Ver pedidos →</button></div><div id="recentOrders"></div></div>
+      <div class="two-cols">
+        <article class="card overview-card overview-card--kitchen">
+          <div class="card-head"><h3>Cola de preparación</h3><button class="btn btn-text" data-page="cocina">Ver cocina →</button></div>
+          <div id="queueMini"></div>
+        </article>
+        <article class="card overview-card overview-card--inventory">
+          <div class="card-head"><h3>Atención e inventario</h3></div>
+          <div id="insights"></div>
+        </article>
+      </div>
+      <div class="card overview-card overview-card--recent">
+        <div class="card-head"><h3>Pedidos recientes</h3><button class="btn btn-text" data-page="pedidos">Ver pedidos →</button></div>
+        <div id="recentOrders"></div>
+      </div>
     </section>
     <section class="page" id="page-pedidos">
       <div class="page-heading"><div><h2>Pedidos</h2><p>Un solo historial para salón, llamadas y WhatsApp.</p></div><button class="btn btn-primary can-ops" data-action="new-order">＋ Nuevo pedido</button></div>
