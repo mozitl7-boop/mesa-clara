@@ -9,6 +9,7 @@ assert.ok(found,'Adaptador de operaciones ausente');
 const context={URL};vm.createContext(context);vm.runInContext(found[0]+'\nthis.call=remoteAction;',context);
 const cases=[
  ['GET','/session','sesion'],['GET','/bootstrap','datos_iniciales'],['GET','/orders/9','consultar_pedido'],
+ ['GET','/orders','listar_pedidos_por_fecha'],
  ['POST','/orders','crear_pedido'],['POST','/orders/7/edit','editar_pedido'],['POST','/orders/7/status','actualizar_estado_pedido'],
  ['POST','/orders/7/payments','registrar_pago'],['POST','/orders/7/refunds','registrar_reembolso'],
  ['POST','/daily-menu','guardar_menu_diario'],['POST','/products','guardar_producto'],['POST','/ingredients','guardar_ingrediente'],
@@ -21,6 +22,8 @@ const cases=[
  ['GET','/backup','crear_respaldo']
 ];
 for(const [method,url,expect] of cases){const [action]=context.call(url,method,{});assert.equal(action,expect,`${method} ${url}`)}
+assert.equal(context.call('/orders?day=2026-11-01','GET',{})[1].day,'2026-11-01');
+assert.equal(context.call('/orders','GET',{})[1].day,null);
 const html=fs.readFileSync(path.join(root,'site/index.html'),'utf8');
 const css=fs.readFileSync(path.join(root,'site/style.css'),'utf8');
 assert.ok(html.includes('/config.js')&&html.includes('/app.js'),'carga frontend');

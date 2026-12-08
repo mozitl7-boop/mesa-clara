@@ -12,6 +12,7 @@ const pretty={pendiente:'Pendiente',preparando:'Preparando',listo:'Listo',entreg
 let state={user:null,csrf:'',settings:{},today:'',products:[],daily:null,orders:[],inventory:[],suppliers:[]};
 let page='panel',draft=[],editOrderId=null,purchaseDraft=[],recipeDraft=[],recipeProductId=null,modalContext=null,loadInProgress=false,reportData=null,inventoryFilter='all',productPreviewId=null;
 let toastTimer=null;
+let orderDay='',orderResults={day:'',items:[],error:false},orderRequest=0;
 function notify(message,error=false){const t=$('#toast');t.textContent=message;t.classList.toggle('error',error);t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3800)}
 function loading(button,on){if(!button)return;button.disabled=!!on;button.dataset.loading=on?'1':''}
 const cfg=window.MC_CONFIG || {};
@@ -26,6 +27,7 @@ function remoteAction(path,method,body){
  const base={id:null,...body};let x;
  if(p==='/bootstrap')return ['datos_iniciales',{}];
  if(p==='/session')return ['sesion',{}];
+ if(m==='GET'&&p==='/orders')return ['listar_pedidos_por_fecha',{day:u.searchParams.get('day')}];
  if(m==='POST'&&p==='/orders')return ['crear_pedido',body];
  if(m==='POST'&&p==='/products')return ['guardar_producto',body];
  if(m==='POST'&&p==='/daily-menu')return ['guardar_menu_diario',body];
@@ -140,7 +142,7 @@ function applyPermissions(){
 }
 async function init(){try{if(!supa){showAuth(false);$('#setupIntro').hidden=false;$('#setupIntro').textContent='Configuración pendiente: completa config.js y publica el sitio.';return;}const s=await api('/session');if(!s.authenticated){showAuth(s.needs_setup);return}state.csrf=s.csrf;state.user=s.user;await load(true);showApp()}catch(e){notify(e.message,true);showAuth(false)}}
 async function load(force=false){if(loadInProgress)return;loadInProgress=true;
- try{const d=await api('/bootstrap');Object.assign(state,d);renderAll();if(force)notify('Datos actualizados')}
+ try{const d=await api('/bootstrap');Object.assign(state,d);renderAll();if(page==='pedidos')await loadOrders();if(force)notify('Datos actualizados')}
  finally{loadInProgress=false}
 }
 function showPage(name){
@@ -149,6 +151,7 @@ function showPage(name){
  page=name;$$('.page').forEach(el=>el.classList.toggle('active',el.id==='page-'+name));
  $$('[data-page]').forEach(el=>el.classList.toggle('active',el.dataset.page===name));
  window.scrollTo({top:0,behavior:'smooth'});
+ if(name==='pedidos')loadOrders();
  if(name==='compras')loadPurchases();if(name==='inventario')loadMovements();if(name==='reportes')loadReport();if(name==='ajustes'&&admin())loadUsers();
 }
 function renderAll(){
@@ -157,7 +160,7 @@ function renderAll(){
  $('#demoFlag').hidden=state.settings.demo!=='1';
  $('#banner').hidden=state.settings.demo!=='1';
  $('#banner').textContent='MODO DEMOSTRACIÓN: platillos, precios, ingredientes y proveedor son ficticios. Verifica y reemplaza estos datos antes de usar el sistema con clientes.';
- renderDashboard();renderOrders();renderKitchen();renderMenu();renderInventory();renderSuppliers();renderSettings();
+ renderDashboard();renderKitchen();renderMenu();renderInventory();renderSuppliers();renderSettings();
 }
 const info=(message)=>`<div class="empty">${esc(message)}</div>`;
 const pill=s=>`<span class="pill ${esc(s)}">${esc(pretty[s]||s)}</span>`;
@@ -176,10 +179,31 @@ function renderDashboard(){
  $('#insights').innerHTML=note.join('');
  $('#recentOrders').innerHTML=today.slice(0,5).map(o=>`<div class="list-row"><div><strong>${esc(o.code)}</strong><small>${esc(o.summary||'')} · ${time(o.created_at)}</small></div>${pill(o.status)}</div>`).join('')||info('Todavía no hay pedidos registrados hoy.');
 }
+async function loadOrders(){
+ const dateInput=$('#orderDateFilter');
+ dateInput.max=state.today;
+ const day=orderDay||state.today;
+ dateInput.value=day;
+ const request=++orderRequest;
+ if(orderResults.error)orderResults={day:'',items:[],error:false};
+ renderOrders();
+ try{
+  const {orders}=await api('/orders?day='+encodeURIComponent(day));
+  if(request!==orderRequest)return;
+  orderResults={day,items:orders,error:false};
+ }catch{
+  if(request!==orderRequest)return;
+  orderResults={day,items:[],error:true};
+ }
+ renderOrders();
+}
 function renderOrders(){
+ const list=$('#ordersList');
+ if(orderResults.day!==(orderDay||state.today)){list.innerHTML=info('Cargando pedidos…');return;}
+ if(orderResults.error){list.innerHTML=info('No se pudieron cargar los pedidos de esta fecha. Usa el botón de actualizar para reintentar.');return;}
  const term=$('#orderSearch').value.toLowerCase(),status=$('#orderStatusFilter').value,channel=$('#orderChannelFilter').value;
- const results=state.orders.filter(o=>(!term||[o.code,o.customer,o.summary].some(x=>(x||'').toLowerCase().includes(term)))&&(!status||o.status===status)&&(!channel||o.channel===channel));
- $('#ordersList').innerHTML=results.length?results.map(orderLine).join(''):info('No hay pedidos con esos filtros.');
+ const results=orderResults.items.filter(o=>(!term||[o.code,o.customer,o.summary].some(x=>(x||'').toLowerCase().includes(term)))&&(!status||o.status===status)&&(!channel||o.channel===channel));
+ list.innerHTML=results.length?results.map(orderLine).join(''):info(orderResults.items.length?'No hay pedidos con esos filtros.':'No hay pedidos registrados en esta fecha.');
 }
 function elapsedSinceOrder(createdAt){
  const timestamp=new Date(createdAt).getTime();if(!Number.isFinite(timestamp))return 'hora por confirmar';
@@ -341,7 +365,9 @@ async function saveOrder(ev){
  const data=Object.fromEntries(new FormData(ev.target));data.items=draft;
  try{
   const path=editOrderId?`/orders/${editOrderId}/edit`:'/orders';const result=await api(path,{method:'POST',body:data});
-  closeModal();await load();notify(editOrderId?'Pedido actualizado':'Pedido '+result.order.code+' registrado');showPage('pedidos');
+  closeModal();if(!editOrderId)orderDay='';
+  await load();notify(editOrderId?'Pedido actualizado':'Pedido '+result.order.code+' registrado');
+  if(page!=='pedidos')showPage('pedidos');
  }catch(e){notify(e.message,true)}
 }
 async function details(id){
@@ -492,7 +518,12 @@ async function click(ev){
    $('#moreGrid').innerHTML=pages.filter(([x])=>(admin()||!['inventario','proveedores','compras'].includes(x))&&(operations()||x!=='reportes')).map(([x,y])=>`<button data-page="${x}">${y}</button>`).join('');return $('#moreDialog').showModal();
   }
   if(act==='reload'){await load(true);if(page==='inventario')await loadMovements();return}
-  if(act==='logout'){await api('/logout',{method:'POST'});state.user=null;state.csrf='';return showAuth(false)}
+  if(act==='logout'){
+   await api('/logout',{method:'POST'});state.user=null;state.csrf='';
+   orderDay='';orderResults={day:'',items:[],error:false};orderRequest++;
+   return showAuth(false);
+  }
+  if(act==='orders-today'){orderDay='';return loadOrders()}
   if(act==='new-order')return newOrder();
   if(act==='add-line')return addDraft();
   if(act==='remove-line'){draft.splice(Number(b.dataset.index),1);return renderDraft()}
@@ -544,6 +575,12 @@ async function click(ev){
 }
 document.addEventListener('submit',submit);
 document.addEventListener('click',click);
+$('#orderDateFilter').addEventListener('change',ev=>{
+ const input=ev.target;
+ if(!input.validity.valid){input.value=orderDay||state.today;return;}
+ orderDay=input.value===state.today?'':input.value;
+ loadOrders();
+});
 $('#orderSearch').addEventListener('input',renderOrders);$('#orderStatusFilter').addEventListener('change',renderOrders);$('#orderChannelFilter').addEventListener('change',renderOrders);
 $('#inventorySearch').addEventListener('input',renderInventory);
 $('#dailyForm').addEventListener('input',()=>{ $('#dailyForm').dataset.menuDirty='1';renderDailyPreview(); });
