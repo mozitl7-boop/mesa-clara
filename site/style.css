@@ -129,6 +129,9 @@ dialog::backdrop{background:#1d2b2180}
 .inventory-actions{display:grid;justify-items:end;gap:4px}
 .inventory-actions .btn{min-height:36px}
 .filterbar input,.filterbar select{background:#fffdf8}
+.order-date-filter{flex-wrap:wrap;margin-bottom:12px}
+.order-date-filter label{flex:0 1 170px;min-width:0}
+@media(max-width:520px){.order-date-filter label{flex:1 1 40%}}
 .modal-head{border-color:var(--line)}
 .form-stack label:not(.check),.filterbar label{color:#4e5e52}
 input,select,textarea{border-color:#ded7ca;border-radius:8px;background:#fffefa}
@@ -330,4 +333,81 @@ h2{font-size:1.62rem;letter-spacing:-.025em}
  .finance-chart{gap:4px;padding-inline:5px}
  .finance-values{font-size:.52rem}
  .finance-date{font-size:.61rem}
+}
+
+/* Vista general */
+.overview-heading{
+ position:relative;isolation:isolate;overflow:hidden;align-items:center;
+ margin-bottom:18px;padding:clamp(22px,3vw,37px);border-radius:18px;
+ color:#fff9f4;background:linear-gradient(112deg,#42225d 8%,#552968 66%,#71356c);
+ box-shadow:0 5px 16px #45205224;
+}
+.overview-heading::before,.overview-heading::after{
+ content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:50%;
+}
+.overview-heading::before{
+ width:310px;aspect-ratio:1;right:-88px;top:-194px;border:26px solid #f2ab6842;
+}
+.overview-heading::after{
+ width:190px;aspect-ratio:1;right:135px;bottom:-164px;border:24px solid #e49af04d;
+}
+.overview-heading h2{margin:0 0 7px;font-size:clamp(1.9rem,4vw,2.85rem);line-height:1.06}
+.overview-heading p{color:#faecf7}
+.overview-heading .btn-primary{background:#ffd28d;color:#3e2353;border-color:#ffdb9f;box-shadow:0 2px 6px #33163d3b}
+.overview-heading .btn-primary:hover{background:#ffe4ad;color:#3e2353}
+.overview-heading .btn-primary:focus-visible{outline-color:#fff3d7}
+
+#statGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+#statGrid .stat{
+ border-color:var(--tile-edge);background:var(--tile-bg);padding:16px 16px 18px;
+}
+#statGrid .stat::before{inset:0 0 auto;width:auto;height:4px;background:var(--tile-accent)}
+.stat--orders{--tile-bg:#efe7fb;--tile-edge:#dfd0f0;--tile-accent:#8251b8;--tile-ink:#532c7e;--tile-icon:#e0cef5}
+.stat--progress{--tile-bg:#fff0d4;--tile-edge:#f2d8a6;--tile-accent:#d58329;--tile-ink:#784109;--tile-icon:#ffdda0}
+.stat--delivered{--tile-bg:#def3e6;--tile-edge:#bae4cc;--tile-accent:#399775;--tile-ink:#165940;--tile-icon:#bce8d2}
+.stat--balance{--tile-bg:#fbe5ed;--tile-edge:#f0ccd8;--tile-accent:#bf557a;--tile-ink:#84294e;--tile-icon:#f5c6d8}
+.stat-icon{
+ display:grid;place-items:center;width:34px;height:34px;margin-bottom:11px;border-radius:9px;
+ background:var(--tile-icon);color:var(--tile-ink);font-size:1.1rem;font-weight:800;line-height:1;
+}
+#statGrid .stat-label,#statGrid .stat-value{color:var(--tile-ink)}
+#statGrid .stat-label{font-size:.82rem}
+#statGrid .stat-value{
+ margin-top:5px;font-size:clamp(1.48rem,2.6vw,2.3rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+}
+#statGrid .stat-foot{color:#564d5d;line-height:1.35}
+
+.overview-card{overflow:hidden;padding:0;border-color:var(--section-edge)}
+.overview-card--kitchen{--section-bg:#fff0d8;--section-edge:#efd9b5;--section-ink:#784109}
+.overview-card--inventory{--section-bg:#dff0e6;--section-edge:#c7e2d2;--section-ink:#18563d}
+.overview-card--recent{--section-bg:#eee5f8;--section-edge:#e2d4ee;--section-ink:#532c7e}
+.overview-card .card-head{
+ margin:0;padding:10px 18px;min-height:63px;
+ background:var(--section-bg);color:var(--section-ink);border-bottom:1px solid var(--section-edge);
+}
+.overview-card .card-head h3{font-size:1.11rem}
+.overview-card .btn-text{padding-inline:4px;color:var(--section-ink)}
+.overview-card .btn-text:hover{text-decoration:underline;text-underline-offset:3px}
+.overview-card>div+div{padding:2px 18px 8px}
+.overview-card .empty{color:#5e5862}
+.overview-card .pill.pendiente{background:#ffebc5;color:#754300}
+.overview-card .pill.preparando{background:#e8ddfc;color:#563482}
+.overview-card .pill.listo,.overview-card .pill.entregado{background:#daf1e2;color:#1d5e44}
+.overview-card .pill.cancelado{background:#f9dee7;color:#852a4e}
+
+@media(max-width:900px){
+ #statGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:520px){
+ .overview-heading{gap:16px}
+ .overview-heading .btn-primary{width:auto}
+ .overview-heading::before{right:-175px}
+ .overview-heading::after{right:-55px;bottom:-166px}
+ #statGrid .stat{padding:14px 12px}
+ .overview-card .card-head{padding-inline:13px}
+ .overview-card>div+div{padding-inline:13px}
+}
+@media print{
+ .overview-heading{color:var(--ink);background:white;box-shadow:none}
+ .overview-heading p{color:var(--soft)}
 }
