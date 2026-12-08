@@ -129,9 +129,9 @@ dialog::backdrop{background:#1d2b2180}
 .inventory-actions{display:grid;justify-items:end;gap:4px}
 .inventory-actions .btn{min-height:36px}
 .filterbar input,.filterbar select{background:#fffdf8}
-.order-date-filter{align-items:center;margin-bottom:12px}
-.order-date-filter label{font-size:.84rem;font-weight:700}
-.order-date-filter input{width:auto;max-width:100%;background:#fffdf8}
+.order-date-filter{flex-wrap:wrap;margin-bottom:12px}
+.order-date-filter label{flex:0 1 170px;min-width:0}
+@media(max-width:520px){.order-date-filter label{flex:1 1 40%}}
 .modal-head{border-color:var(--line)}
 .form-stack label:not(.check),.filterbar label{color:#4e5e52}
 input,select,textarea{border-color:#ded7ca;border-radius:8px;background:#fffefa}

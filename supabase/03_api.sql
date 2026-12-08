@@ -38,17 +38,6 @@ begin
   );
  end if;
 
- if p_action='listar_pedidos_por_fecha' then
-  d:=coalesce(nullif(p_data->>'day','')::date,public.fecha_local());
-  if not isfinite(d) or d>public.fecha_local() then raise exception 'Fecha de pedidos inválida'; end if;
-  return jsonb_build_object('orders',(
-   select coalesce(jsonb_agg(public.resumen_pedido(id) order by created_at desc,id desc),'[]'::jsonb)
-   from public.pedidos
-   where created_at >= (d::timestamp at time zone 'America/Mexico_City')
-     and created_at < ((d+1)::timestamp at time zone 'America/Mexico_City')
-  ));
- end if;
-
  if p_action='consultar_pedido' then
   return jsonb_build_object('order',public.detalle_pedido((p_data->>'id')::bigint));
  end if;

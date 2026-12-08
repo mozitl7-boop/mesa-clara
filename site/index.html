@@ -55,11 +55,12 @@
     </section>
     <section class="page" id="page-pedidos">
       <div class="page-heading"><div><h2>Pedidos</h2><p>Un solo historial para salón, llamadas y WhatsApp.</p></div><button class="btn btn-primary can-ops" data-action="new-order">＋ Nuevo pedido</button></div>
-      <div class="flex-actions order-date-filter">
-        <label for="orderDateFilter">Fecha del pedido</label>
-        <input id="orderDateFilter" type="date">
+      <form id="orderDateForm" class="filterbar order-date-filter">
+        <label>Desde<input name="from" type="date" required></label>
+        <label>Hasta (opcional)<input name="to" type="date"></label>
+        <button class="btn btn-primary">Consultar</button>
         <button class="btn btn-outline" type="button" data-action="orders-today">Hoy</button>
-      </div>
+      </form>
       <div class="filterbar"><input id="orderSearch" placeholder="Buscar código, cliente o platillo…" aria-label="Buscar pedidos"><select id="orderStatusFilter"><option value="">Todos los estados</option><option>pendiente</option><option>preparando</option><option>listo</option><option>entregado</option><option>cancelado</option></select><select id="orderChannelFilter"><option value="">Todos los canales</option><option value="salon">Salón</option><option value="telefono">Teléfono</option><option value="whatsapp">WhatsApp</option></select></div>
       <div id="ordersList" class="card-list" aria-live="polite"></div>
     </section>
